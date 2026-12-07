@@ -10,6 +10,7 @@ const PUBLIC_PATHS = [
   '/api/website/fleet-availability',
   '/api/paygate/checkout',
   '/api/fleet/vehicles/image',
+  '/api/admin/bootstrap',
   '/js',
 ]
 
