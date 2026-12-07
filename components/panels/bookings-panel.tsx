@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
-import { getSupabase } from '@/lib/supabase'
 import type { BookingInvoiceLink, BookingTab, UnifiedBooking } from '@/lib/bookings'
 import { filterBookingsByTab } from '@/lib/bookings'
 import { cardStyle, pageTitle, primaryButton, secondaryButton } from '@/lib/theme'
@@ -87,9 +86,14 @@ export function BookingsPanel({
 
       const bookingIds = ((data.bookings || []) as UnifiedBooking[]).map((b) => b.raw_id)
       if (bookingIds.length > 0) {
-        const { data: links } = await getSupabase().from('xero_invoice_links').select('*').in('booking_id', bookingIds)
+        const linksRes = await fetch('/api/xero/invoice-links', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bookingIds }),
+        })
+        const linksData = await linksRes.json()
         const linkMap: Record<string, InvoiceLink> = {}
-        for (const l of links || []) linkMap[l.booking_id] = l as InvoiceLink
+        for (const l of linksData.links || []) linkMap[l.booking_id] = l as InvoiceLink
         setInvoiceLinks(linkMap)
       } else {
         setInvoiceLinks({})

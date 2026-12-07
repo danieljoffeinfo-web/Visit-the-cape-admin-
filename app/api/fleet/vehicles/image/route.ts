@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { FLEET_VEHICLE_BUCKET } from '@/lib/fleet-image'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { downloadFromStorage } from '@/lib/storage'
 
 const MIME_BY_EXT: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -26,9 +26,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid image path' }, { status: 400 })
   }
 
-  const { data, error: downloadError } = await supabaseAdmin.storage
-    .from(FLEET_VEHICLE_BUCKET)
-    .download(path)
+  const { data, error: downloadError } = await downloadFromStorage(FLEET_VEHICLE_BUCKET, path)
 
   if (downloadError || !data) {
     console.error('Fleet vehicle image download error:', downloadError)

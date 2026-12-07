@@ -228,7 +228,7 @@ export function ContentLibraryPanel() {
         <div style={{ ...cardStyle, borderColor: theme.bronzeBorder, background: theme.bronzeBg, marginBottom: 20 }}>
           <strong style={{ color: theme.bronzeDark }}>Database setup required</strong>
           <p style={{ margin: '8px 0 0', fontSize: 14, color: theme.textMuted }}>
-            Run <code>supabase/content_library.sql</code> in the admin Supabase SQL editor, then refresh. Upload is disabled until then.
+            Run <code>supabase/schema.sql</code> against the database, then refresh. Upload is disabled until then.
           </p>
         </div>
       )}

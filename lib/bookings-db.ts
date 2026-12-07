@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { DbClient } from '@/lib/query-builder'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { getContentSupabaseAdmin } from '@/lib/content-supabase-admin'
 
@@ -37,7 +37,7 @@ export function getBookingsSource(): BookingsSource {
  * rather than throwing: a dashboard that shows the wrong bookings is bad, and a
  * dashboard that shows a stack trace is worse.
  */
-export function getBookingsDb(): { client: SupabaseClient; source: BookingsSource } {
+export function getBookingsDb(): { client: DbClient; source: BookingsSource } {
   if (getBookingsSource() === 'content') {
     try {
       return { client: getContentSupabaseAdmin(), source: 'content' }
@@ -49,6 +49,6 @@ export function getBookingsDb(): { client: SupabaseClient; source: BookingsSourc
 }
 
 /** Shorthand for the common case — the caller only ever wants the client. */
-export function bookingsDb(): SupabaseClient {
+export function bookingsDb(): DbClient {
   return getBookingsDb().client
 }

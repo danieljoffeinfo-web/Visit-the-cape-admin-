@@ -4,7 +4,6 @@ export type AdminRole = 'owner' | 'admin' | 'staff'
 
 export type AdminUser = {
   id: string
-  auth_user_id: string
   full_name: string
   email: string
   role: AdminRole

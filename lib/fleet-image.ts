@@ -1,9 +1,8 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { createSignedStorageUrl } from '@/lib/storage'
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const MAX_BYTES = 5 * 1024 * 1024
 export const FLEET_VEHICLE_BUCKET = 'fleet-vehicles'
-const SIGNED_URL_TTL_SECONDS = 60 * 60 * 24 * 7
 
 const FLEET_STORAGE_MARKERS = [
   `/storage/v1/object/public/${FLEET_VEHICLE_BUCKET}/`,
@@ -76,25 +75,18 @@ export function fleetVehicleImageSrc(imageUrl?: string | null): string | null {
   return fleetVehicleProxySrc(path)
 }
 
-export async function resolveFleetVehicleImageUrl(
-  supabase: SupabaseClient,
-  imageUrl?: string | null,
-): Promise<string | null> {
+export async function resolveFleetVehicleImageUrl(imageUrl?: string | null): Promise<string | null> {
   if (!imageUrl) return null
   if (imageUrl.startsWith('blob:') || imageUrl.startsWith('data:')) return imageUrl
   if (imageUrl.includes('/object/sign/')) return imageUrl
   if (imageUrl.startsWith('/api/fleet/vehicles/image')) return imageUrl
+  if (imageUrl.includes('://')) return imageUrl
 
   const path = parseFleetStoragePath(imageUrl)
   if (!path) return imageUrl
 
-  const { data, error } = await supabase.storage
-    .from(FLEET_VEHICLE_BUCKET)
-    .createSignedUrl(path, SIGNED_URL_TTL_SECONDS)
-
-  if (!error && data?.signedUrl) {
-    return data.signedUrl
-  }
+  const { data } = await createSignedStorageUrl(FLEET_VEHICLE_BUCKET, path)
+  if (data?.signedUrl) return data.signedUrl
 
   return fleetVehicleProxySrc(path)
 }

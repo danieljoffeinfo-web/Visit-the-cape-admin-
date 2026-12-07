@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { DbClient } from '@/lib/query-builder'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 import { getContentSupabaseAdmin } from '@/lib/content-supabase-admin'
 import type { Enquiry } from '@/lib/enquiries'
@@ -35,7 +35,7 @@ export function getEnquiriesSource(): EnquiriesSource {
  * Returns null when enquiries come from an external HTTP API, since there is no
  * database for the admin to write to in that case.
  */
-export function getEnquiriesDb(): { client: SupabaseClient; source: EnquiriesSource } | null {
+export function getEnquiriesDb(): { client: DbClient; source: EnquiriesSource } | null {
   const source = getEnquiriesSource()
   if (source === 'external-api') return null
 
@@ -164,7 +164,7 @@ export async function deleteAllEnquiries() {
 /**
  * Reply audit trail. Always stored in the admin project even when the enquiry
  * itself lives in the content project, so `enquiry_id` is a plain reference
- * rather than a foreign key — see supabase/enquiry_replies.sql.
+ * rather than a foreign key — see supabase/schema.sql.
  */
 export async function recordEnquiryReply(input: {
   enquiryId: string

@@ -95,7 +95,7 @@ export function RevenuePayments({ connected }: { connected: boolean }) {
       setPayments(Array.isArray(payData) ? payData : [])
       setHiddenCount(Number(invPayload?.hiddenCount) || 0)
       if (invPayload?.setupRequired) {
-        toast.error('Run supabase/xero_hidden_invoices.sql to enable hiding invoices')
+        toast.error('Run supabase/schema.sql against the database to enable hiding invoices')
       }
 
       const paymentsWeek = Array.isArray(payData) ? payData.reduce((s, p) => s + (p.amount || 0), 0) : 0

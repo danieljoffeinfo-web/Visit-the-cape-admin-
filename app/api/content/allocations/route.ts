@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     console.error('Content allocations list error:', error)
     const missingTable = error.message?.toLowerCase().includes('content_allocations')
     return NextResponse.json(
-      { error: missingTable ? 'Database tables missing — run supabase/content_library.sql' : 'Failed to load content allocations' },
+      { error: missingTable ? 'Database tables missing — run supabase/schema.sql' : 'Failed to load content allocations' },
       { status: 500 },
     )
   }

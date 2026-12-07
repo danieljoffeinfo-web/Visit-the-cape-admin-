@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { uploadToStorage } from '@/lib/storage'
 import { FLEET_VEHICLE_BUCKET, fleetVehicleStoragePath, resolveFleetVehicleImageUrl, validateFleetVehicleImage } from '@/lib/fleet-image'
 import { getApprovedAdminUser } from '@/lib/auth-server'
 
@@ -39,20 +40,17 @@ export async function POST(request: NextRequest) {
     const path = fleetVehicleStoragePath(vehicleId, file.type)
     const buffer = Buffer.from(await file.arrayBuffer())
 
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from(FLEET_VEHICLE_BUCKET)
-      .upload(path, buffer, { contentType: file.type, upsert: true })
+    const { data: uploaded, error: uploadError } = await uploadToStorage(FLEET_VEHICLE_BUCKET, path, buffer, {
+      contentType: file.type,
+      upsert: true,
+    })
 
-    if (uploadError) {
+    if (uploadError || !uploaded) {
       console.error('Fleet vehicle image upload error:', uploadError)
-      const hint = uploadError.message?.toLowerCase().includes('bucket')
-        ? 'Storage bucket missing — run supabase/fleet_vehicle_images.sql'
-        : 'Failed to upload image'
-      return NextResponse.json({ error: hint }, { status: 500 })
+      return NextResponse.json({ error: 'Failed to upload image' }, { status: 500 })
     }
 
-    const { data: publicUrlData } = supabaseAdmin.storage.from(FLEET_VEHICLE_BUCKET).getPublicUrl(path)
-    const imageUrl = publicUrlData.publicUrl
+    const imageUrl = uploaded.publicUrl
 
     const { data: updated, error: updateError } = await supabaseAdmin
       .from('tour_products')
@@ -64,14 +62,10 @@ export async function POST(request: NextRequest) {
 
     if (updateError) {
       console.error('Fleet vehicle image_url update error:', updateError)
-      const missingColumn = updateError.message?.toLowerCase().includes('image_url')
-      return NextResponse.json(
-        { error: missingColumn ? 'Database column missing — run supabase/fleet_vehicle_images.sql' : 'Failed to save image URL' },
-        { status: 500 },
-      )
+      return NextResponse.json({ error: 'Failed to save image URL' }, { status: 500 })
     }
 
-    const resolvedImageUrl = await resolveFleetVehicleImageUrl(supabaseAdmin, updated.image_url)
+    const resolvedImageUrl = await resolveFleetVehicleImageUrl(updated.image_url)
     return NextResponse.json({ imageUrl: resolvedImageUrl })
   } catch (error) {
     console.error('Fleet vehicle upload route error:', error)

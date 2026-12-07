@@ -8,7 +8,7 @@ import type { AdminUser } from '@/lib/auth-types'
  * otherwise altered in Xero, so the books stay intact and a hide is reversible.
  */
 
-const SETUP_HINT = 'Run supabase/xero_hidden_invoices.sql in the admin Supabase SQL editor.'
+const SETUP_HINT = 'Run supabase/schema.sql against the database.'
 
 function isMissingTable(message?: string | null) {
   const text = (message || '').toLowerCase()
