@@ -4,6 +4,7 @@ import { SESSION_COOKIE } from '@/lib/auth-server'
 
 const PUBLIC_PATHS = [
   '/login',
+  '/api/auth',
   '/api/xero/callback',
   '/api/xero/connect',
   '/api/website/enquiry',
