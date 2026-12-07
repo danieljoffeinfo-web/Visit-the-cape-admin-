@@ -1,20 +1,18 @@
-import { createClient } from '@supabase/supabase-js'
-import { getSupabaseUrl } from '@/lib/supabase-env'
+import { createDbClient } from '@/lib/query-builder'
 
-const supabaseUrl = getSupabaseUrl()
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-
-if (!supabaseUrl) {
-  throw new Error('Supabase URL is not configured for server routes')
-}
-
-if (!serviceRoleKey) {
-  throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured for server routes')
-}
-
-export const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
-  },
-})
+/**
+ * The admin database client.
+ *
+ * This used to be a Supabase service-role client. The Supabase project was
+ * deleted (see git history), so the app now talks to a plain Postgres
+ * database (Vercel Postgres) directly through `pg`. `createDbClient()`
+ * returns a small shim that supports the same `.from(table).select()...`
+ * calling convention this codebase was written against, so call sites did
+ * not need to change — see `lib/query-builder.ts` for what it actually
+ * supports.
+ *
+ * The name `supabaseAdmin` is kept (rather than renamed across ~30 files)
+ * because it is just a variable name at this point; nothing about it is
+ * Supabase-specific anymore.
+ */
+export const supabaseAdmin = createDbClient()

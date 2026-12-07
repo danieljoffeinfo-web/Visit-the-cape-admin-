@@ -1,7 +1,6 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { getSupabaseBrowserClient } from '@/lib/supabase'
 import type { AdminUser } from '@/lib/auth-types'
 import type { AuthContextValue } from '@/lib/activity-log'
 
@@ -66,8 +65,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [admin])
 
   const signOut = useCallback(async () => {
-    const supabase = getSupabaseBrowserClient()
-    await supabase.auth.signOut()
     await fetch('/api/auth/logout', { method: 'POST' })
     writeCachedAdmin(null)
     window.location.href = '/login'
@@ -75,11 +72,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refresh({ silent: !!admin })
-    const supabase = getSupabaseBrowserClient()
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
-      refresh({ silent: true })
-    })
-    return () => subscription.unsubscribe()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo(

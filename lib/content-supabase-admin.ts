@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { DbClient } from '@/lib/query-builder'
 import { supabaseAdmin } from '@/lib/supabase-admin'
 
 /**
@@ -15,7 +15,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin'
  * The function is kept so the call sites (and enquiries-server / bookings-db,
  * which still distinguish a "content" source) don't need to change.
  */
-export function getContentSupabaseAdmin(): SupabaseClient {
+export function getContentSupabaseAdmin(): DbClient {
   return supabaseAdmin
 }
 

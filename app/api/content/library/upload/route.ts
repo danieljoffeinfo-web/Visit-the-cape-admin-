@@ -8,6 +8,7 @@ import {
   validateContentMediaFile,
 } from '@/lib/content-library'
 import { supabaseAdmin } from '@/lib/supabase-admin'
+import { uploadToStorage } from '@/lib/storage'
 
 export async function POST(request: NextRequest) {
   const admin = await getApprovedAdminUser()
@@ -29,16 +30,14 @@ export async function POST(request: NextRequest) {
     const path = contentLibraryStoragePath(file.name, file.type)
     const buffer = Buffer.from(await file.arrayBuffer())
 
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from(CONTENT_LIBRARY_BUCKET)
-      .upload(path, buffer, { contentType: file.type, upsert: false })
+    const { error: uploadError } = await uploadToStorage(CONTENT_LIBRARY_BUCKET, path, buffer, {
+      contentType: file.type,
+      upsert: false,
+    })
 
     if (uploadError) {
       console.error('Content library upload error:', uploadError)
-      const hint = uploadError.message?.toLowerCase().includes('bucket')
-        ? 'Storage bucket missing — run supabase/content_library.sql'
-        : 'Failed to upload file'
-      return NextResponse.json({ error: hint }, { status: 500 })
+      return NextResponse.json({ error: 'Failed to upload file' }, { status: 500 })
     }
 
     const { data: inserted, error: insertError } = await supabaseAdmin
@@ -57,11 +56,7 @@ export async function POST(request: NextRequest) {
 
     if (insertError || !inserted) {
       console.error('Content media insert error:', insertError)
-      const missingTable = insertError?.message?.toLowerCase().includes('content_media')
-      return NextResponse.json(
-        { error: missingTable ? 'Database tables missing — run supabase/content_library.sql' : 'Failed to save media record' },
-        { status: 500 },
-      )
+      return NextResponse.json({ error: 'Failed to save media record' }, { status: 500 })
     }
 
     return NextResponse.json({

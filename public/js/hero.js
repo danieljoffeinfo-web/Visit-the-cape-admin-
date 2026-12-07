@@ -1,10 +1,10 @@
   (function () {
-    /* ─── SUPABASE (lazy — never blocks animation startup) ─── */
-    const SUPA_URL = window.__SUPA_CONFIG?.url || 'https://zsxiflghjqacoayhbsyg.supabase.co';
-    const SUPA_KEY = window.__SUPA_CONFIG?.key || 'sb_publishable_mbKqLIKHFrP0TvJjhCtf-A_QFgo2Tai';
-    let _sbClient = null;
-    function sb() { return _sbClient || (_sbClient = window.supabase.createClient(SUPA_URL, SUPA_KEY)); }
-    window.__sb = sb;
+    /* ─── ADMIN API (enquiry submission) ───
+       This script runs on the marketing site's own origin, so the enquiry
+       endpoint — which lives in the admin app — needs an absolute URL.
+       Override with window.__ADMIN_API_BASE before this script runs if the
+       admin app is deployed somewhere other than the default below. */
+    const ADMIN_API_BASE = window.__ADMIN_API_BASE || 'https://dft-repo.vercel.app';
 
     /* ─── CANVAS FRAME ANIMATION (homepage only) ─── */
     const canvas = document.getElementById('frame-canvas');
@@ -375,7 +375,7 @@
       if (e.key === 'Escape') { window.closeEnquiry(); window.closeBooking && window.closeBooking(); window.closeVideo(); window.closePrivacy && window.closePrivacy(); window.closeDrawer(); }
     });
 
-    /* ─── FORM SUBMIT → SUPABASE ─── */
+    /* ─── FORM SUBMIT → ADMIN API ─── */
     window.submitEnquiry = async function (e) {
       e.preventDefault();
       const btn    = document.getElementById('form-submit-btn');
@@ -394,9 +394,19 @@
       status.textContent = '';
       status.className = 'form-status';
 
-      const { error } = await sb().from('enquiries').insert([payload]);
+      let ok = false;
+      try {
+        const res = await fetch(ADMIN_API_BASE + '/api/website/enquiry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        ok = res.ok;
+      } catch {
+        ok = false;
+      }
 
-      if (error) {
+      if (!ok) {
         status.textContent = 'Something went wrong. Please email us directly at hello@visitthecape.co.za';
         status.className = 'form-status error';
         btn.disabled = false;

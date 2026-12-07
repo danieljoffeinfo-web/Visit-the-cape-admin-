@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
-import { getSupabaseBrowserClient } from '@/lib/supabase'
 import { inputStyle, primaryButton, theme } from '@/lib/theme'
 
 export function LoginForm() {
@@ -21,30 +20,19 @@ export function LoginForm() {
     setError(null)
 
     try {
-      const supabase = getSupabaseBrowserClient()
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+      const loginRes = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      })
+      const loginData = await loginRes.json()
 
-      if (signInError) {
-        setError(signInError.message)
+      if (!loginRes.ok) {
+        setError(loginData.error || 'Login failed. Please try again.')
         return
       }
 
-      const meRes = await fetch('/api/auth/me', { cache: 'no-store' })
-      const meData = await meRes.json()
-
-      if (meRes.status === 403) {
-        await supabase.auth.signOut()
-        setError('Your account has not been approved for admin access.')
-        return
-      }
-
-      if (!meRes.ok) {
-        await supabase.auth.signOut()
-        setError('Unable to verify admin access. Contact your administrator.')
-        return
-      }
-
-      toast.success(`Welcome back, ${meData.admin?.full_name || 'Admin'}`)
+      toast.success(`Welcome back, ${loginData.admin?.full_name || 'Admin'}`)
       router.push(redirect)
       router.refresh()
     } catch {

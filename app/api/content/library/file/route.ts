@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { CONTENT_LIBRARY_BUCKET } from '@/lib/content-library'
-import { supabaseAdmin } from '@/lib/supabase-admin'
+import { downloadFromStorage } from '@/lib/storage'
 import { getApprovedAdminUser } from '@/lib/auth-server'
 
 function isSafeStoragePath(path: string) {
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid file path' }, { status: 400 })
   }
 
-  const { data, error } = await supabaseAdmin.storage.from(CONTENT_LIBRARY_BUCKET).download(path)
+  const { data, error } = await downloadFromStorage(CONTENT_LIBRARY_BUCKET, path)
   if (error || !data) {
     console.error('Content library file download error:', error)
     return NextResponse.json({ error: 'File not found' }, { status: 404 })

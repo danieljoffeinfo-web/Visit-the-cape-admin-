@@ -16,7 +16,7 @@ function isMissingImageUrlColumn(message?: string) {
 async function withResolvedImageUrl<T extends { image_url?: string | null }>(vehicle: T): Promise<T> {
   return {
     ...vehicle,
-    image_url: await resolveFleetVehicleImageUrl(supabaseAdmin, vehicle.image_url),
+    image_url: await resolveFleetVehicleImageUrl(vehicle.image_url),
   }
 }
 
