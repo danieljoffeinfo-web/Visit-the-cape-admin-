@@ -3,20 +3,25 @@ import { Pool, type PoolClient } from 'pg'
 /**
  * Postgres connection pool.
  *
- * Reads the connection string Vercel Postgres (or any other Postgres
- * provider connected through the project's env vars) sets. `POSTGRES_URL`
- * is what Vercel's native Postgres integration names it; `DATABASE_URL` is
- * accepted too since that's the common name for everything else.
+ * The project's database is a Neon integration installed with a `NEON`
+ * prefix (so it wouldn't collide with env vars left over from the old,
+ * now-dead Supabase integration), so `NEON_POSTGRES_URL` is checked first.
+ * The unprefixed names are kept as fallbacks for a plain Vercel Postgres or
+ * any other provider connected without a prefix.
  */
 function connectionString() {
   const value =
+    process.env.NEON_POSTGRES_URL?.trim() ||
+    process.env.NEON_DATABASE_URL?.trim() ||
+    process.env.NEON_POSTGRES_URL_NON_POOLING?.trim() ||
+    process.env.NEON_DATABASE_URL_UNPOOLED?.trim() ||
     process.env.POSTGRES_URL?.trim() ||
     process.env.POSTGRES_URL_NON_POOLING?.trim() ||
     process.env.DATABASE_URL?.trim()
 
   if (!value) {
     throw new Error(
-      'No Postgres connection string configured. Set POSTGRES_URL (or DATABASE_URL) in the Vercel project.',
+      'No Postgres connection string configured. Set NEON_POSTGRES_URL (or POSTGRES_URL / DATABASE_URL) in the Vercel project.',
     )
   }
   return value
@@ -43,6 +48,17 @@ export function toPgError(err: unknown): PgError {
     return { message: String(e.message || 'Database error'), code: e.code != null ? String(e.code) : undefined }
   }
   return { message: err instanceof Error ? err.message : 'Database error' }
+}
+
+/**
+ * Run raw SQL with no parameters, via the simple query protocol — this is
+ * the only way node-postgres allows multiple `;`-separated statements in a
+ * single call (the extended protocol `dbQuery` uses, even with an empty
+ * params array, rejects more than one statement). Used by the one-time
+ * schema bootstrap only; every other query goes through `dbQuery`.
+ */
+export async function dbExec(sql: string): Promise<void> {
+  await getPool().query(sql)
 }
 
 /** Run a parameterized query against the pool. */
